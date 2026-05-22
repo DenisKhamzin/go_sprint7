@@ -51,32 +51,34 @@ func TestCafeWhenOk(t *testing.T) {
 }
 
 func TestCafeCount(t *testing.T) {
-
+	// defining struct for using in map
 	type results struct {
 		count int
 		want  int
 	}
-
+	// defining map for using in testing get-requests for both cities
 	requests := map[string][]results{
 		"moscow": {
 			{count: 0, want: 0},
 			{count: 1, want: 1},
 			{count: 2, want: 2},
-			{count: 100, want: 5},
+			{count: 100, want: 5}, // must show all restaurants, 5 for Moscow
 		},
 		"tula": {
 			{count: 0, want: 0},
 			{count: 1, want: 1},
 			{count: 2, want: 2},
-			{count: 100, want: 3},
+			{count: 100, want: 3}, // must show all restaurants, 3 for Tula
 		},
 	}
-
+	// testing mainHandle in main.go
 	handler := http.HandlerFunc(mainHandle)
 
-	//checking
+	// comparing responses for each city with map values
+	// all get-requests are without "search" parameter
 	for city, r := range requests {
 		for _, request := range r {
+			// rendering URL with unique parameters
 			url := fmt.Sprintf("/cafe?city=%s&count=%d", city, request.count)
 			response := httptest.NewRecorder()
 			req := httptest.NewRequest("GET", url, nil)
@@ -85,6 +87,7 @@ func TestCafeCount(t *testing.T) {
 
 			result := response.Body.String()
 			slice := strings.Split(result, `,`)
+			// exception for the "zero" result, cause length of empty slice won't be 0
 			if result == "" {
 				assert.Equal(t, request.want, 0)
 			} else {
@@ -95,12 +98,12 @@ func TestCafeCount(t *testing.T) {
 }
 
 func TestCafeSearch(t *testing.T) {
-
+	// defining struct for using in map
 	type results struct {
 		search    string
 		wantCount int
 	}
-
+	// defining map for using in testing get-requests for both cities
 	requests := map[string][]results{
 		"moscow": {
 			{search: "", wantCount: 5},
@@ -112,15 +115,17 @@ func TestCafeSearch(t *testing.T) {
 			{search: "", wantCount: 3},
 			{search: "мир", wantCount: 1},
 			{search: "завтрак", wantCount: 1},
-			{search: "за", wantCount: 2},
+			{search: "за", wantCount: 2}, // test for the part of word
 		},
 	}
-
+	// testing mainhandle in main.go
 	handler := http.HandlerFunc(mainHandle)
 
-	//checking (по дефолту считаем, что вывод не ограничен значением count)
+	// comparing responses for each city with map values
+	// all requests are without "count" parameter
 	for city, r := range requests {
 		for _, request := range r {
+			// rendering URL with unique parameters
 			url := fmt.Sprintf("/cafe?city=%s&search=%s", city, request.search)
 			response := httptest.NewRecorder()
 			req := httptest.NewRequest("GET", url, nil)
@@ -129,6 +134,7 @@ func TestCafeSearch(t *testing.T) {
 
 			result := response.Body.String()
 			slice := strings.Split(result, `,`)
+			// exception for the "zero" result, cause length of empty slice won't be 0
 			if result == "" {
 				assert.Equal(t, request.wantCount, 0)
 			} else {
