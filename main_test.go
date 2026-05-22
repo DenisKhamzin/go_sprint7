@@ -93,3 +93,47 @@ func TestCafeCount(t *testing.T) {
 		}
 	}
 }
+
+func TestCafeSearch(t *testing.T) {
+
+	type results struct {
+		search    string
+		wantCount int
+	}
+
+	requests := map[string][]results{
+		"moscow": {
+			{search: "", wantCount: 5},
+			{search: "фасоль", wantCount: 0},
+			{search: "кофе", wantCount: 2},
+			{search: "вилка", wantCount: 1},
+		},
+		"tula": {
+			{search: "", wantCount: 3},
+			{search: "мир", wantCount: 1},
+			{search: "завтрак", wantCount: 1},
+			{search: "за", wantCount: 2},
+		},
+	}
+
+	handler := http.HandlerFunc(mainHandle)
+
+	//checking (по дефолту считаем, что вывод не ограничен значением count)
+	for city, r := range requests {
+		for _, request := range r {
+			url := fmt.Sprintf("/cafe?city=%s&search=%s", city, request.search)
+			response := httptest.NewRecorder()
+			req := httptest.NewRequest("GET", url, nil)
+
+			handler.ServeHTTP(response, req)
+
+			result := response.Body.String()
+			slice := strings.Split(result, `,`)
+			if result == "" {
+				assert.Equal(t, request.wantCount, 0)
+			} else {
+				assert.Equal(t, request.wantCount, len(slice))
+			}
+		}
+	}
+}
