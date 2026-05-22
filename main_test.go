@@ -51,24 +51,45 @@ func TestCafeWhenOk(t *testing.T) {
 }
 
 func TestCafeCount(t *testing.T) {
+
+	type results struct {
+		count int
+		want  int
+	}
+
+	requests := map[string][]results{
+		"moscow": {
+			{count: 0, want: 0},
+			{count: 1, want: 1},
+			{count: 2, want: 2},
+			{count: 100, want: 5},
+		},
+		"tula": {
+			{count: 0, want: 0},
+			{count: 1, want: 1},
+			{count: 2, want: 2},
+			{count: 100, want: 3},
+		},
+	}
+
 	handler := http.HandlerFunc(mainHandle)
-	max := len(cafeList["moscow"])
 
-	counts := []int{0, 1, 2, 100}
+	//checking
+	for city, r := range requests {
+		for _, request := range r {
+			url := fmt.Sprintf("/cafe?city=%s&count=%d", city, request.count)
+			response := httptest.NewRecorder()
+			req := httptest.NewRequest("GET", url, nil)
 
-	for _, v := range counts {
-		url := fmt.Sprintf("/cafe?city=moscow&count=%d", v)
-		response := httptest.NewRecorder()
-		req := httptest.NewRequest("GET", url, nil)
+			handler.ServeHTTP(response, req)
 
-		handler.ServeHTTP(response, req)
-
-		result := response.Body.String()
-		slice := strings.Split(result, `,`)
-		if v > max {
-			assert.Equal(t, max, len(slice))
-		} else {
-			assert.Equal(t, len(slice), v)
+			result := response.Body.String()
+			slice := strings.Split(result, `,`)
+			if result == "" {
+				assert.Equal(t, request.want, 0)
+			} else {
+				assert.Equal(t, request.want, len(slice))
+			}
 		}
 	}
 }
