@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -46,5 +47,28 @@ func TestCafeWhenOk(t *testing.T) {
 		handler.ServeHTTP(response, req)
 
 		assert.Equal(t, http.StatusOK, response.Code)
+	}
+}
+
+func TestCafeCount(t *testing.T) {
+	handler := http.HandlerFunc(mainHandle)
+	max := len(cafeList["moscow"])
+
+	counts := []int{0, 1, 2, 100}
+
+	for _, v := range counts {
+		url := fmt.Sprintf("/cafe?city=moscow&count=%d", v)
+		response := httptest.NewRecorder()
+		req := httptest.NewRequest("GET", url, nil)
+
+		handler.ServeHTTP(response, req)
+
+		result := response.Body.String()
+		slice := strings.Split(result, `,`)
+		if v > max {
+			assert.Equal(t, max, len(slice))
+		} else {
+			assert.Equal(t, len(slice), v)
+		}
 	}
 }
